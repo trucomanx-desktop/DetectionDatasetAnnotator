@@ -126,15 +126,15 @@ class BoundingBox(QGraphicsRectItem):
 
     def update_label_position(self):
         rect = self.rect()
+        text_rect = self.text_item.boundingRect()
 
-        # posição do texto
+        # Mantém a base do label junto ao topo do box, fazendo-o crescer para cima.
         text_x = rect.x()
-        text_y = rect.y() - 18
+        text_y = rect.top() - text_rect.height() - 2
 
         self.text_item.setPos(text_x + 3, text_y + 1)
 
         # ajusta o fundo ao tamanho do texto
-        text_rect = self.text_item.boundingRect()
         self.text_bg.setRect(
             text_x,
             text_y,
@@ -182,6 +182,58 @@ class BoundingBox(QGraphicsRectItem):
     def mouseReleaseEvent(self, event):
         self.resizing = False
         super().mouseReleaseEvent(event)
+
+
+# -------------------------------
+# Image view with mouse-wheel zoom
+# -------------------------------
+class ZoomGraphicsView(QGraphicsView):
+    ZOOM_FACTOR = 1.2
+    MIN_ZOOM_MULTIPLIER = 0.25
+    MAX_ZOOM_MULTIPLIER = 12.0
+
+    def __init__(self, scene, parent=None):
+        super().__init__(scene, parent)
+        self.image_item = None
+        self.fit_scale = None
+        self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
+        self.setResizeAnchor(QGraphicsView.AnchorUnderMouse)
+
+    def fit_image(self, image_item):
+        self.image_item = image_item
+        self.resetTransform()
+        self.fitInView(image_item, Qt.KeepAspectRatio)
+        self.fit_scale = self.transform().m11()
+
+    def reset_zoom(self):
+        if self.image_item is not None:
+            self.fit_image(self.image_item)
+
+    def wheelEvent(self, event):
+        if self.image_item is None or event.angleDelta().y() == 0:
+            super().wheelEvent(event)
+            return
+
+        current_scale = self.transform().m11()
+        if not self.fit_scale:
+            self.fit_scale = current_scale
+        min_scale = self.fit_scale * self.MIN_ZOOM_MULTIPLIER
+        max_scale = self.fit_scale * self.MAX_ZOOM_MULTIPLIER
+        factor = self.ZOOM_FACTOR if event.angleDelta().y() > 0 else 1 / self.ZOOM_FACTOR
+        new_scale = current_scale * factor
+
+        if new_scale < min_scale:
+            factor = min_scale / current_scale
+        elif new_scale > max_scale:
+            factor = max_scale / current_scale
+
+        if factor != 1:
+            self.scale(factor, factor)
+        event.accept()
+
+    def mouseDoubleClickEvent(self, event):
+        self.reset_zoom()
+        event.accept()
 
 
 # -------------------------------
@@ -451,7 +503,7 @@ class AnnotateYoloApp(QMainWindow):
         right_panel_layout.addWidget(self.lbl_exif_warning)
 
         self.scene = AnnotateScene()
-        self.view = QGraphicsView(self.scene)
+        self.view = ZoomGraphicsView(self.scene)
         self.view.setRenderHint(QPainter.Antialiasing)
         right_panel_layout.addWidget(self.view)
 
@@ -836,7 +888,7 @@ class AnnotateYoloApp(QMainWindow):
         
         pixmap = QPixmap(img_path)
         self.pixmap_item = self.scene.addPixmap(pixmap)
-        self.view.fitInView(self.pixmap_item,Qt.KeepAspectRatio)
+        self.view.fit_image(self.pixmap_item)
 
         # Load YOLO labels
         nome_base, _ = os.path.splitext(img_name)
@@ -950,4 +1002,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

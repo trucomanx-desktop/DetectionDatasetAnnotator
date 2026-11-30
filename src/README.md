@@ -19,6 +19,8 @@ Execute `which detection-dataset-annotator` to see where it was installed, proba
 ### With pipx (recommended for desktop applications)
 
 ```bash
+py -m pip install --user pipx
+py -m pipx ensurepath
 pipx install detection_dataset_annotator
 ```
 

@@ -8,12 +8,21 @@ A slight annotator of detection datasets
 
 To install the package from [PyPI](https://pypi.org/project/detection-dataset-annotator/), follow the instructions below:
 
+### With pip
 
 ```bash
 pip install --upgrade detection-dataset-annotator
 ```
 
 Execute `which detection-dataset-annotator` to see where it was installed, probably in `/home/USERNAME/.local/bin/detection-dataset-annotator`.
+
+### With pipx (recommended for desktop applications)
+
+```bash
+pipx install detection_dataset_annotator
+```
+
+If you need to upgrade later: `pipx upgrade detection_dataset_annotator`
 
 ### Using
 
